@@ -86,7 +86,7 @@ interface ConfigItem {
   label: string;
   placeholder?: string;
   description?: string;
-  type: "input" | "switch" | "select" | "bg_image";
+  type: "input" | "switch" | "select" | "bg_image" | "textarea";
   options?: { label: string; value: string; description?: string }[];
   dependsOn?: string; // 依赖的配置项key
   dependsValue?: string; // 依赖的配置项值
@@ -279,6 +279,25 @@ const CONFIG_ITEMS: ConfigItem[] = [
     type: "switch",
   },
   {
+    key: "panel_cert_pem",
+    label: "证书内容（PEM）",
+    placeholder: "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+    description:
+      "直接把证书链（含中间证书）粘进来即可；与下面的文件路径二选一，粘贴内容优先。",
+    type: "textarea",
+    dependsOn: "panel_tls_enable",
+    dependsValue: "true",
+  },
+  {
+    key: "panel_key_pem",
+    label: "私钥内容（PEM）",
+    placeholder: "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----",
+    description: "粘贴证书私钥；与文件路径二选一，粘贴内容优先。",
+    type: "textarea",
+    dependsOn: "panel_tls_enable",
+    dependsValue: "true",
+  },
+  {
     key: "panel_cert_file",
     label: "证书文件路径",
     placeholder: "/etc/flvx/certs/fullchain.pem",
@@ -341,6 +360,8 @@ const getInitialConfigs = (): Record<string, string> => {
     "panel_path",
     "panel_hide_root",
     "panel_tls_enable",
+    "panel_cert_pem",
+    "panel_key_pem",
     "panel_cert_file",
     "panel_key_file",
     "is_commercial",
@@ -1379,6 +1400,28 @@ export default function ConfigPage() {
             {renderBgImageUploader("app_bg_image_light", "☀️ 亮色模式壁纸")}
             {renderBgImageUploader("app_bg_image_dark", "🌙 暗色模式壁纸")}
           </div>
+        );
+
+      case "textarea":
+        return (
+          <Textarea
+            aria-label={item.label}
+            classNames={{
+              input: "text-xs font-mono",
+              inputWrapper: isChanged
+                ? "border-warning-300 data-[hover=true]:border-warning-400"
+                : "",
+            }}
+            minRows={4}
+            placeholder={item.placeholder}
+            value={configs[item.key] ?? ""}
+            onChange={(event) =>
+              setConfigs((prev) => ({
+                ...prev,
+                [item.key]: event.target.value,
+              }))
+            }
+          />
         );
 
       case "input": {
